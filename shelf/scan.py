@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import os
+import shutil
 import subprocess
 import tempfile
 from typing import Dict, Iterable, Iterator, List, Optional

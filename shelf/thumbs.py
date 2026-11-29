@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from typing import Optional
 
@@ -13,10 +14,15 @@ def thumb_path(home: str, sha256: str, size: int = 512) -> str:
 
 
 def _sips(src: str, target: str, size: int) -> bool:
-    result = subprocess.run(
-        ["sips", "-Z", str(size), "-s", "format", "jpeg", "--out", target, src],
-        capture_output=True, text=True, timeout=120,
-    )
+    if not shutil.which("sips"):
+        return False
+    try:
+        result = subprocess.run(
+            ["sips", "-Z", str(size), "-s", "format", "jpeg", "--out", target, src],
+            capture_output=True, text=True, timeout=120,
+        )
+    except OSError:
+        return False
     return result.returncode == 0 and os.path.exists(target)
 
 
