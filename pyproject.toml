@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "shelf"
+version = "0.1.0"
+description = "照片库管家：时间线、去重、缩略图与本地 Web 相册"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "ayano" }]
+dependencies = ["pillow>=10.0"]
+keywords = ["photos", "library", "dedupe", "timeline", "macos"]
+classifiers = [
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Topic :: Multimedia :: Graphics",
+]
+
+[project.urls]
+Homepage = "https://github.com/AAAAyano206/shelf"
+Repository = "https://github.com/AAAAyano206/shelf"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+shelf = "shelf.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["shelf"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
