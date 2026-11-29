@@ -34,7 +34,7 @@ jobs:
           assert version == tag, f"tag {tag} != pyproject {version}"
           PY
       - run: python -m pip install --upgrade pip build
-      - run: python -m pip install . && python -m pytest -q
+      - run: python -m pip install -e ".[dev]" && python -m pytest -q
       - run: python -m build
       - name: 从 CHANGELOG 取发布说明
         run: |
