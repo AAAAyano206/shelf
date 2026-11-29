@@ -193,6 +193,55 @@ def cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_faces(args: argparse.Namespace) -> int:
+    from . import faces as faces_mod
+
+    conn = _open(args)
+    if not faces_mod.available():
+        print(
+            "人脸功能需要 macOS + Vision：pip install 'shelf[faces]'",
+            file=sys.stderr,
+        )
+        return 2
+    rows = conn.execute("SELECT id, path FROM photos ORDER BY id").fetchall()
+    db.clear_faces(conn)
+    collected = []
+    total = 0
+    for row in rows:
+        try:
+            found = faces_mod.detect(row["path"], max_faces=args.max_faces)
+        except Exception as exc:  # 单张失败不拖垮整次扫描
+            if args.verbose:
+                print("人脸检测失败：%s（%s）" % (row["path"], exc), file=sys.stderr)
+            continue
+        for face in found:
+            face_id = db.add_face(
+                conn,
+                int(row["id"]),
+                float(face["x"]),
+                float(face["y"]),
+                float(face["w"]),
+                float(face["h"]),
+                bytes(face.get("vector") or b""),
+            )
+            if face.get("vector"):
+                collected.append((face_id, int(row["id"]), bytes(face["vector"])))
+        db.set_faces(conn, int(row["id"]), len(found))
+        total += len(found)
+    groups = faces_mod.group([vector for _, _, vector in collected], threshold=args.threshold)
+    for index, members in enumerate(groups, start=1):
+        cover = collected[members[0]][1]
+        cluster_id = db.add_cluster(conn, "人物 %d" % index, cover, len(members))
+        for member in members:
+            db.set_face_cluster(conn, collected[member][0], cluster_id)
+    conn.commit()
+    print(
+        "人脸完成：%d 张照片里有 %d 张脸，聚出 %d 个人（阈值 %.2f）"
+        % (len(rows), total, len(groups), args.threshold)
+    )
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     from . import server
 
@@ -248,6 +297,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("export", parents=[common], help="导出元数据 JSON")
     p.add_argument("-o", "--output", required=True)
     p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("faces", parents=[common], help="检测人脸并按人聚类（需要 Vision）")
+    p.add_argument("--threshold", type=float, default=0.45, help="同一个人判定阈值")
+    p.add_argument("--max-faces", type=int, default=8)
+    p.add_argument("-v", "--verbose", action="store_true")
+    p.set_defaults(func=cmd_faces)
 
     p = sub.add_parser("serve", parents=[common], help="起本地 Web 相册")
     p.add_argument("--host", default="127.0.0.1")

@@ -40,7 +40,7 @@ PAGE = """<!doctype html>
   .cell:hover img { transform:scale(1.05); }
   .cell .meta { position:absolute; inset:auto 0 0 0; padding:4px 8px; font-size:11px; color:#cfd6e4;
                 background:linear-gradient(transparent, rgba(0,0,0,.66)); opacity:0; transition:opacity .2s; }
-  .cell:hover .meta { opacity:1; }
+  .cell:hover .meta, .cell .meta.on { opacity:1; }
   .empty { color:var(--muted); padding:60px 0; text-align:center; }
   #lightbox { position:fixed; inset:0; display:none; place-items:center; background:rgba(6,8,12,.94); z-index:20; }
   #lightbox.on { display:grid; }
@@ -59,6 +59,7 @@ PAGE = """<!doctype html>
   <span class="count" id="count">载入中…</span>
   <button class="tab on" id="tab-timeline">时间线</button>
   <button class="tab" id="tab-dupes">重复</button>
+  <button class="tab" id="tab-persons">人物</button>
   <input type="search" id="q" placeholder="搜文件名，回车">
 </header>
 <main id="main"></main>
@@ -127,11 +128,31 @@ function loadDupes(){
   });
 }
 
+function loadPersons(){
+  main.innerHTML = '<div class="empty">读人脸聚类…</div>';
+  fetch("/api/persons").then(r => r.json()).then(people => {
+    main.innerHTML = "";
+    countEl.textContent = people.length + " 个人物";
+    if (!people.length){ main.innerHTML = '<div class="empty">还没有人物，先跑 <code>shelf faces</code> 喵。</div>'; return; }
+    const grid = document.createElement("div"); grid.className = "grid";
+    people.forEach(p => {
+      const el = document.createElement("div"); el.className = "cell";
+      el.innerHTML = '<img loading="lazy" src="/thumb/' + (p.cover_photo || 0) + '" alt="">' +
+                     '<div class="meta on">' + esc(p.label) + ' · ' + p.face_count + ' 张</div>';
+      el.addEventListener("click", () => { if (p.cover_photo) openBox(p.cover_photo); });
+      grid.appendChild(el);
+    });
+    main.appendChild(grid);
+  });
+}
+
 document.getElementById("tab-timeline").onclick = () => { state.mode = "timeline"; toggleTabs(); loadTimeline(true); };
 document.getElementById("tab-dupes").onclick = () => { state.mode = "dupes"; toggleTabs(); loadDupes(); };
+document.getElementById("tab-persons").onclick = () => { state.mode = "persons"; toggleTabs(); loadPersons(); };
 function toggleTabs(){
   document.getElementById("tab-timeline").classList.toggle("on", state.mode === "timeline");
   document.getElementById("tab-dupes").classList.toggle("on", state.mode === "dupes");
+  document.getElementById("tab-persons").classList.toggle("on", state.mode === "persons");
 }
 document.getElementById("q").addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
@@ -193,6 +214,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(db.row_to_dict(row) if row else {}, 200 if row else 404)
             elif path == "/api/dupes":
                 self._api_dupes(conn)
+            elif path == "/api/persons":
+                self._json([dict(row) for row in db.persons(conn)])
             elif path == "/api/stats":
                 self._json(db.stats(conn))
             elif path.startswith("/thumb/"):

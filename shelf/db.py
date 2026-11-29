@@ -37,10 +37,11 @@ CREATE TABLE IF NOT EXISTS faces (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     photo_id INTEGER NOT NULL,
     cluster_id INTEGER,
-    x INTEGER NOT NULL DEFAULT 0,
-    y INTEGER NOT NULL DEFAULT 0,
-    w INTEGER NOT NULL DEFAULT 0,
-    h INTEGER NOT NULL DEFAULT 0,
+    x REAL NOT NULL DEFAULT 0,
+    y REAL NOT NULL DEFAULT 0,
+    w REAL NOT NULL DEFAULT 0,
+    h REAL NOT NULL DEFAULT 0,
+    vector BLOB,
     quality REAL NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT ''
 );
@@ -286,3 +287,53 @@ def bulk_insert(conn: sqlite3.Connection, records: Sequence[Dict[str, object]]) 
     for record in records:
         upsert(conn, record)
     return len(records)
+
+
+def clear_faces(conn: sqlite3.Connection) -> None:
+    conn.execute("DELETE FROM faces")
+    conn.execute("DELETE FROM clusters")
+    conn.execute("UPDATE photos SET face_count = 0")
+
+
+def add_face(
+    conn: sqlite3.Connection,
+    photo_id: int,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    vector: bytes = b"",
+    cluster_id: Optional[int] = None,
+) -> int:
+    cursor = conn.execute(
+        "INSERT INTO faces (photo_id, cluster_id, x, y, w, h, vector, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (photo_id, cluster_id, x, y, w, h, sqlite3.Binary(vector or b""), now_iso()),
+    )
+    return int(cursor.lastrowid)
+
+
+def face_rows(conn: sqlite3.Connection) -> List[sqlite3.Row]:
+    return conn.execute("SELECT * FROM faces ORDER BY id").fetchall()
+
+
+def set_face_cluster(conn: sqlite3.Connection, face_id: int, cluster_id: int) -> None:
+    conn.execute("UPDATE faces SET cluster_id = ? WHERE id = ?", (cluster_id, face_id))
+
+
+def add_cluster(
+    conn: sqlite3.Connection, label: str, cover_photo: Optional[int], face_count: int
+) -> int:
+    cursor = conn.execute(
+        "INSERT INTO clusters (label, cover_photo, face_count, created_at) VALUES (?, ?, ?, ?)",
+        (label, cover_photo, face_count, now_iso()),
+    )
+    return int(cursor.lastrowid)
+
+
+def persons(conn: sqlite3.Connection) -> List[sqlite3.Row]:
+    return conn.execute(
+        "SELECT c.id, c.label, c.face_count, c.cover_photo, p.name, p.thumb, p.path "
+        "FROM clusters c LEFT JOIN photos p ON p.id = c.cover_photo "
+        "ORDER BY c.face_count DESC, c.id"
+    ).fetchall()

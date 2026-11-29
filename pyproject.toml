@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "shelf"
-version = "0.1.0"
+version = "0.1.1"
 description = "照片库管家：时间线、去重、缩略图与本地 Web 相册"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -25,6 +25,10 @@ Homepage = "https://github.com/AAAAyano206/shelf"
 Repository = "https://github.com/AAAAyano206/shelf"
 
 [project.optional-dependencies]
+faces = [
+    "pyobjc-framework-Vision>=9.0",
+    "pyobjc-framework-Quartz>=9.0",
+]
 dev = ["pytest>=7.0"]
 
 [project.scripts]

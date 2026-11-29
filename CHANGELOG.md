@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.1 — 2026-11-29
+
+- 新增 `shelf faces`：用 macOS Vision 检测人脸、特征向量余弦聚类，Web 相册多一个「人物」标签页
+- 没有 sips 的机器（Linux/CI）现在都退回 Pillow，`image_meta` 读坏图不再抛异常
+- README 补上人脸实验说明与 CI 徽章
+
 ## v0.1.0 — 2026-11-29
 
 第一个版本。

@@ -31,7 +31,8 @@ $ shelf dupes
 | 📅 时间线 | 按 EXIF 拍摄时间分组，缺 EXIF 时退回文件修改时间 |
 | 🔁 去重 | 先按 SHA-256 找完全相同，再用 64 位 dHash + 汉明距离找「看起来一样」 |
 | 🖼 缩略图 | 512px JPEG 缓存，优先用 macOS `sips`（HEIC/RAW 也认），Pillow 兜底 |
-| 🌐 本地 Web 相册 | 时间线网格、懒加载、点开看大图、搜索、重复照片审阅 |
+| 🌐 本地 Web 相册 | 时间线网格、懒加载、点开看大图、搜索、重复照片审阅、人物 |
+| 👤 人脸聚类 | 用 macOS Vision 检测人脸、按人聚类（可选、实验） |
 | 🔍 搜索 | 文件名、年份、相机型号组合查询 |
 | 📤 导出 | 整个库的元数据导出成 JSON，方便喂给别的脚本 |
 
@@ -72,6 +73,7 @@ shelf serve                              # 打开本地相册（默认 127.0.0.1
 | `shelf thumbs [--size 512] [--force]` | 生成/补齐缩略图 |
 | `shelf search -q 猫 --year 2024 --camera iPhone` | 组合搜索 |
 | `shelf timeline [-n 100]` | 终端时间线 |
+| `shelf faces` | 检测人脸并按人聚类（需要 `[faces]`） |
 | `shelf export -o photos.json` | 导出元数据 |
 | `shelf serve [--port 8765] [--no-open]` | 本地 Web 相册 |
 
@@ -95,6 +97,20 @@ shelf serve                              # 打开本地相册（默认 127.0.0.1
 - 「重复」标签页按组浏览重复照片
 
 服务只绑 `127.0.0.1`，没有任何外网请求。缩略图走 `/thumb/<id>`，原图走 `/full/<id>`。
+
+## 人脸聚类（可选，实验）
+
+装了额外依赖后：
+
+```bash
+pipx install "shelf[faces] @ git+https://github.com/AAAAyano206/shelf"
+shelf faces                     # 检测 + 聚类，--threshold 可调（默认 0.45）
+shelf serve                     # Web 里多一个「人物」标签页
+```
+
+实现：`VNDetectFaceRectanglesRequest` 找人脸框 → 裁出人脸 → `VNGenerateImageFeaturePrintRequest` 取特征向量 → 余弦相似度贪心聚类。全程本地、不训练、不联网；标签是「人物 1/2/3…」。
+
+> 实验功能说明：本机测试用的是插画与卡片图（没有真人脸），只验证了「没有脸时安静返回空结果」与聚类算法本身；真人脸的召回率和阈值手感需要拿自己的相册试。单张检测失败会跳过，不影响主流程。
 
 ## 数据放在哪
 

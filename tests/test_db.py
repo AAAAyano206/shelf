@@ -67,3 +67,20 @@ def test_connect_creates_parent_dir(tmp_path):
     conn = db.connect(str(target))
     assert os.path.exists(target)
     conn.close()
+
+
+def test_faces_and_persons():
+    conn = db.connect(":memory:")
+    photo_id = db.upsert(conn, record("/p/face.jpg"))
+    face_id = db.add_face(conn, photo_id, 0.1, 0.2, 0.3, 0.4, b"\x00\x00\x80?")
+    db.set_faces(conn, photo_id, 1)
+    cluster_id = db.add_cluster(conn, "人物 1", photo_id, 1)
+    db.set_face_cluster(conn, face_id, cluster_id)
+    people = db.persons(conn)
+    assert len(people) == 1
+    assert people[0]["label"] == "人物 1"
+    assert people[0]["face_count"] == 1
+    assert people[0]["cover_photo"] == photo_id
+    db.clear_faces(conn)
+    assert db.persons(conn) == []
+    assert db.get(conn, photo_id)["face_count"] == 0
