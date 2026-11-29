@@ -1,3 +1,8 @@
+<p align="center">
+  <a href="https://github.com/AAAAyano206/shelf/actions/workflows/test.yml"><img src="https://github.com/AAAAyano206/shelf/actions/workflows/test.yml/badge.svg" alt="test"></a>
+  <a href="https://github.com/AAAAyano206/shelf/releases"><img src="https://github.com/AAAAyano206/shelf/actions/workflows/release.yml/badge.svg" alt="release"></a>
+</p>
+
 <p align="center"><img src="docs/screenshot.png" alt="shelf 本地相册" width="880"></p>
 
 # shelf 🖼 照片库管家
