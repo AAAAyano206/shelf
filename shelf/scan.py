@@ -82,9 +82,14 @@ def _normalize_taken(value: str) -> str:
 
 
 def _sips(path: str, *args: str) -> str:
-    result = subprocess.run(
-        ["sips", *args, path], capture_output=True, text=True, timeout=60
-    )
+    if not shutil.which("sips"):
+        return ""
+    try:
+        result = subprocess.run(
+            ["sips", *args, path], capture_output=True, text=True, timeout=60
+        )
+    except OSError:
+        return ""
     if result.returncode != 0:
         return ""
     return result.stdout
