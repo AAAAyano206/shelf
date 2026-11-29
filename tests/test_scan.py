@@ -61,3 +61,14 @@ def test_image_meta_marks_broken_for_garbage(tmp_path):
     assert meta["sha256"]
     assert meta["broken"] is False  # 有哈希就算扫到，解码失败只是没 dhash
     assert meta["dhash"] == "" or len(str(meta["dhash"])) == 16
+
+
+def test_image_meta_without_sips(tmp_path, monkeypatch):
+    from shelf import scan
+
+    monkeypatch.setattr(scan.shutil, "which", lambda name: None)
+    bad = tmp_path / "bad.jpg"
+    bad.write_bytes(b"not an image")
+    meta = scan.image_meta(str(bad))
+    assert meta["width"] == 0 and meta["height"] == 0
+    assert meta["sha256"]
