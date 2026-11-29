@@ -112,12 +112,17 @@ def _dhash_from_sips(path: str) -> str:
     from . import phash
     from PIL import Image
 
+    if not shutil.which("sips"):
+        return ""
     with tempfile.TemporaryDirectory() as tmp:
         target = os.path.join(tmp, "thumb.png")
-        result = subprocess.run(
-            ["sips", "-Z", "64", "--out", target, path],
-            capture_output=True, text=True, timeout=60,
-        )
+        try:
+            result = subprocess.run(
+                ["sips", "-Z", "64", "--out", target, path],
+                capture_output=True, text=True, timeout=60,
+            )
+        except OSError:
+            return ""
         if result.returncode != 0 or not os.path.exists(target):
             return ""
         try:
